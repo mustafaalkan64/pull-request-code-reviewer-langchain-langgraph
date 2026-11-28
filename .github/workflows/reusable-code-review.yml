@@ -12,7 +12,7 @@ on:
         description: "Default LLM model for specialist agents"
         required: false
         type: string
-        default: "meta/llama-3.3-70b-instruct"
+        default: "nvidia/nemotron-3.5-lightning-30b-a3b"
       lead_model:
         description: "Optional stronger model for Lead Reviewer"
         required: false
