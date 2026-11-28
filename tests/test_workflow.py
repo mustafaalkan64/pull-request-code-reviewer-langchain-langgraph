@@ -45,6 +45,24 @@ def test_normalize_pr_markdown_unescapes_newlines_and_unicode() -> None:
 
 
 def test_sanitize_utf8_removes_lone_surrogates() -> None:
+    from code_review_agents.agents import (
+        ARCHITECTURE_SYSTEM_PROMPT,
+        CODE_QUALITY_SYSTEM_PROMPT,
+        LEAD_REVIEWER_SYSTEM_PROMPT,
+        SECURITY_SYSTEM_PROMPT,
+        TEST_SYSTEM_PROMPT,
+    )
+
+    for prompt in (
+        SECURITY_SYSTEM_PROMPT,
+        CODE_QUALITY_SYSTEM_PROMPT,
+        ARCHITECTURE_SYSTEM_PROMPT,
+        TEST_SYSTEM_PROMPT,
+        LEAD_REVIEWER_SYSTEM_PROMPT,
+    ):
+        # Every system prompt must be 100% valid UTF-8 with zero lone surrogates
+        assert prompt.encode("utf-8")
+
     broken = "Güvenlik \ud83d raporu ve geçerli çift \ud83d\udd12"
     cleaned = _sanitize_utf8(broken)
     # Must encode cleanly as UTF-8 without UnicodeEncodeError

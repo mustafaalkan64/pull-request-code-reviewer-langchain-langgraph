@@ -52,7 +52,7 @@ Görevin:
 Markdown biçimlendirme kuralları (`final_pr_comment_markdown` için ZORUNLU):
 - Uzun düz paragraflar YAZMA; her bulguyu kısa, net madde işaretleri (`- `) ile alt alta yaz.
 - Başlıklar arasında mutlaka boş satır bırak.
-- Unicode escape (`\uD83D...` gibi) KULLANMA; normal UTF-8 emoji veya sade başlık kullan.
+- Unicode escape (`\\uD83D...` gibi) KULLANMA; normal UTF-8 emoji veya sade başlık kullan.
 - Kod parçalarını ve değişken adlarını mutlaka backtick içinde yaz (ör. `` `var Aadere_Qere = "dfdfd"` ``).
 - Raporu şu şablona göre oluştur:
 
