@@ -1,0 +1,60 @@
+name: AI Code Review & Tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies & run pytest
+        run: |
+          uv sync
+          uv run pytest -v
+
+  ai-review:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --no-dev
+
+      - name: Run LangGraph Multi-Agent PR Review
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_BASE_URL: "https://openrouter.ai/api/v1"
+          LLM_MODEL: "google/gemma-4-26b-a4b-it:free"
+          LLM_MODE: "live"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_DRY_RUN: "false"
+          SMTP_DRY_RUN: "true"
+          DIFF_SOURCE: "GitHubPr"
+        run: uv run pr-reviewer run --diff-source GitHubPr --thread-id "pr-${{ github.event.pull_request.number }}" --auto-approve

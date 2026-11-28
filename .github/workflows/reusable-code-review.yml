@@ -1,0 +1,80 @@
+name: Reusable AI Code Review (LangGraph)
+
+on:
+  workflow_call:
+    inputs:
+      llm_base_url:
+        description: "OpenAI-compatible LLM base URL"
+        required: false
+        type: string
+        default: "https://openrouter.ai/api/v1"
+      llm_model:
+        description: "Default LLM model for specialist agents"
+        required: false
+        type: string
+        default: "google/gemma-4-26b-a4b-it:free"
+      lead_model:
+        description: "Optional stronger model for Lead Reviewer"
+        required: false
+        type: string
+        default: ""
+      auto_approve_hitl:
+        description: "Auto-approve HITL checkpoint in non-interactive CI runs"
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      OPENROUTER_API_KEY:
+        description: "OpenRouter or OpenAI API key"
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-pr-review-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout LangGraph PR Reviewer
+        uses: actions/checkout@v4
+        with:
+          repository: mustafaalkan64/pull-request-code-reviewer-langchain-langgraph
+          ref: main
+          path: .ai-reviewer
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: .ai-reviewer
+        run: uv sync --frozen --no-dev || uv sync --no-dev
+
+      - name: Run LangGraph Multi-Agent PR Review
+        working-directory: .ai-reviewer
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_BASE_URL: ${{ inputs.llm_base_url }}
+          LLM_MODEL: ${{ inputs.llm_model }}
+          LEAD_MODEL: ${{ inputs.lead_model }}
+          LLM_MODE: "live"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_DRY_RUN: "false"
+          SMTP_DRY_RUN: "true"
+          DIFF_SOURCE: "GitHubPr"
+        run: |
+          if [ "${{ inputs.auto_approve_hitl }}" = "true" ]; then
+            uv run pr-reviewer run --diff-source GitHubPr --thread-id "pr-${{ github.event.pull_request.number }}" --auto-approve
+          else
+            uv run pr-reviewer run --diff-source GitHubPr --thread-id "pr-${{ github.event.pull_request.number }}" --non-interactive
+          fi
