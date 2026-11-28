@@ -83,12 +83,20 @@ def _extract_json_block(text: str) -> str | None:
     return None
 
 
+def _sanitize_utf8(text: str) -> str:
+    """Repair valid UTF-16 surrogate pairs and strip lone surrogates so UTF-8 encoding never fails."""
+    if not text:
+        return ""
+    repaired = text.encode("utf-16", "surrogatepass").decode("utf-16", errors="ignore")
+    return repaired.encode("utf-8", errors="ignore").decode("utf-8")
+
+
 def _normalize_pr_markdown(text: str) -> str:
     """Clean up double-escaped newlines, quotes, and \\uXXXX surrogate pairs from LLM JSON output."""
     if not text:
         return ""
 
-    cleaned = text.strip()
+    cleaned = _sanitize_utf8(text).strip()
 
     # Decode literal \uXXXX escapes (including UTF-16 surrogate pairs like \uD83C\uDFE9)
     if "\\u" in cleaned:
@@ -96,7 +104,7 @@ def _normalize_pr_markdown(text: str) -> str:
             raw = match.group(0)
             try:
                 decoded = raw.encode("ascii").decode("unicode_escape")
-                return decoded.encode("utf-16", "surrogatepass").decode("utf-16")
+                return _sanitize_utf8(decoded)
             except Exception:
                 return raw
 
@@ -113,7 +121,7 @@ def _normalize_pr_markdown(text: str) -> str:
     # Ensure clean spacing before Markdown headings and collapse excessive blank lines
     cleaned = re.sub(r"([^\n])\n(#{2,4}\s)", r"\1\n\n\2", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
-    return cleaned.strip()
+    return _sanitize_utf8(cleaned).strip()
 
 
 def _parse_lead_decision(
@@ -251,14 +259,14 @@ def build_review_workflow(
             response = chain.invoke(
                 {
                     "iteration": iteration,
-                    "source_description": req.source_description,
-                    "standards_context": standards_context,
-                    "feedback_section": feedback_section,
-                    "diff": req.diff,
+                    "source_description": _sanitize_utf8(req.source_description),
+                    "standards_context": _sanitize_utf8(standards_context),
+                    "feedback_section": _sanitize_utf8(feedback_section),
+                    "diff": _sanitize_utf8(req.diff),
                 }
             )
             elapsed = time.perf_counter() - started
-            findings = str(response.content or "").strip()
+            findings = _sanitize_utf8(str(response.content or "")).strip()
             has_critical = "critical" in findings.lower()
 
             result = SpecialistReviewResult(
@@ -332,12 +340,12 @@ def build_review_workflow(
                 "iteration": iteration,
                 "max_iterations": max_iter,
                 "remaining_iterations": remaining,
-                "source_description": req.source_description,
-                "diff": req.diff,
-                "aggregated_summary": state.get("aggregated_summary", ""),
+                "source_description": _sanitize_utf8(req.source_description),
+                "diff": _sanitize_utf8(req.diff),
+                "aggregated_summary": _sanitize_utf8(state.get("aggregated_summary", "")),
             }
         )
-        decision = _parse_lead_decision(str(response.content or ""), reviews)
+        decision = _parse_lead_decision(_sanitize_utf8(str(response.content or "")), reviews)
 
         # Enforce iteration cap so the workflow never enters an infinite loop
         if decision.needs_reanalysis and iteration >= max_iter:

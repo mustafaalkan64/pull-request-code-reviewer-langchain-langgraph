@@ -16,7 +16,7 @@ from code_review_agents.services import (
     SmtpEmailService,
 )
 from code_review_agents.workflow import build_review_workflow, create_sqlite_checkpointer
-from code_review_agents.workflow.graph import _normalize_pr_markdown
+from code_review_agents.workflow.graph import _normalize_pr_markdown, _sanitize_utf8
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 STANDARDS_DIR = REPO_ROOT / "standards"
@@ -42,6 +42,15 @@ def test_normalize_pr_markdown_unescapes_newlines_and_unicode() -> None:
     assert "🤖 AI Code Review" in normalized
     assert "🔒 Güvenlik" in normalized
     assert "\n\n### 🔒 Güvenlik\n- Eklenen \"dfdfd\" temiz." in normalized
+
+
+def test_sanitize_utf8_removes_lone_surrogates() -> None:
+    broken = "Güvenlik \ud83d raporu ve geçerli çift \ud83d\udd12"
+    cleaned = _sanitize_utf8(broken)
+    # Must encode cleanly as UTF-8 without UnicodeEncodeError
+    encoded = cleaned.encode("utf-8")
+    assert b"venlik" in encoded
+    assert "🔒" in cleaned
 
 
 def test_rag_indexes_and_retrieves_role_standards() -> None:
