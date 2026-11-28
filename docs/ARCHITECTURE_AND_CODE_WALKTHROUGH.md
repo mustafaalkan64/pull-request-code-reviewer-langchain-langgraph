@@ -11,10 +11,11 @@ langchain-langgraph-sample-project/
 ├── .env / .env.example                 # API key, GitHub, SMTP, RAG ve Checkpoint ayarları
 ├── pyproject.toml                      # Bağımlılıklar ve `pr-reviewer` CLI giriş noktası
 ├── standards/                          # RAG tarafından indekslenen repo standart dokümanları
-│   ├── security_standards.md           # SEC-001 .. SEC-005
-│   ├── code_quality_standards.md       # QUAL-001 .. QUAL-004
-│   ├── architecture_standards.md       # ARCH-001 .. ARCH-004
-│   └── testing_standards.md            # TEST-001 .. TEST-004
+│   ├── security_standards.md           # Security Guidelines (SEC-001 .. SEC-005)
+│   ├── code_quality_standards.md       # Coding Standards (QUAL-001 .. QUAL-004)
+│   ├── architecture_standards.md       # Architecture Standards (ARCH-001 .. ARCH-004)
+│   ├── architecture_decisions_adr.md   # Architecture Decision Records (ADR-001 .. ADR-004)
+│   └── testing_standards.md            # Testing Standards (TEST-001 .. TEST-004)
 ├── src/code_review_agents/
 │   ├── config.py                       # AppSettings (.env okuyucu)
 │   ├── models.py                       # Pydantic domain modelleri (Request, Review, Decision vb.)
@@ -198,7 +199,20 @@ Tüm graf [build_review_workflow](file:///Users/mustafa.alkan/Documents/Workspac
 - `RepositoryStandardsRAG` ([L66](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py#L66)):
   - `_load_and_index()` ([L112](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py#L112)): `standards/` altındaki `.md`/`.txt` dosyalarını okur, dosya adına göre kategori (`security`, `code_quality`, `architecture`, `test`) atar, `RecursiveCharacterTextSplitter` ile böler ve vektörleştirir.
   - `retrieve_for_agent(agent_category, diff_text, k=4)` ([L162](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py#L162)): Ajanın rolüne uygun anahtar kelimeler + diff içeriğiyle cosine similarity araması yapar.
-  - `format_standards_context()` ([L194](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py#L194)): Uzman ajanların `_make_specialist_node()` içinde çağırdığı metottur; getirilen chunk'ları Markdown bloğuna çevirir ve içindeki standart kodlarını (`SEC-001`, `ARCH-002` vb.) ayıklar.
+  - `format_standards_context()` ([L194](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py#L194)): Uzman ajanların `_make_specialist_node()` içinde çağırdığı metottur; getirilen chunk'ları Markdown bloğuna çevirir ve içindeki standart kodlarını (`SEC-001`, `QUAL-001`, `ARCH-002`, `ADR-001`, `TEST-001` vb.) ayıklar.
+
+---
+
+## 6. LangGraph & LangChain RAG Gereksinim Haritası
+
+| Yetkinlik | Framework | Uygulandığı Yer | Açıklama |
+| --- | --- | --- | --- |
+| **State Yönetimi** | LangGraph | [state.py](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/state.py) | `CodeReviewState` + paralel 4 ajan çıktısını birleştiren `merge_reviews` reducer'ı |
+| **Checkpointing** | LangGraph | [graph.py:L63](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/graph.py#L63-L70) | `SqliteSaver` (`.checkpoints/review_workflow.db`) ile `thread_id` bazlı kalıcı durum saklama ve kaldığı yerden devam |
+| **Conditional Routing** | LangGraph | [graph.py:L175](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/graph.py#L175-L178), [L334](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/graph.py#L334-L349), [L398](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/graph.py#L398-L404) | `Send` ile paralel fan-out, Lead kararına göre tekrar analiz döngüsü / HITL / yayın / red yönlendirmesi |
+| **Human-in-the-Loop (HITL)** | LangGraph | [graph.py:L351](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/workflow/graph.py#L351-L396) | Kritik bulgularda `interrupt()` ile duraklatma, CLI veya REST API'den `Command(resume=...)` ile devam |
+| **RAG (Coding Standards, ADR, Security, Test)** | LangChain | [standards_rag.py](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/rag/standards_rag.py), `standards/*.md` | `RecursiveCharacterTextSplitter` + `HashedBoWEmbeddings` ile şirket standartlarını rol bazlı çekme ve alıntılama |
+| **OpenRouter `:free` Fallback** | LangChain / httpx | [llm_factory.py:L31](file:///Users/mustafa.alkan/Documents/Workspace/Projects/langchain-langgraph-sample-project/src/code_review_agents/services/llm_factory.py#L31-L104) | 4 paralel çağrıda `429/5xx` gelirse jitter'lı bekleme ile ücretsiz yedek modellere geçiş |
 
 ---
 

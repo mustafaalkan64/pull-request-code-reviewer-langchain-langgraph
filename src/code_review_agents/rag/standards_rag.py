@@ -94,7 +94,7 @@ class RepositoryStandardsRAG:
             return "security"
         if "quality" in name or "style" in name or "qual" in name:
             return "code_quality"
-        if "arch" in name or "design" in name:
+        if "arch" in name or "design" in name or "adr" in name:
             return "architecture"
         if "test" in name or "qa" in name:
             return "test"
@@ -204,7 +204,7 @@ class RepositoryStandardsRAG:
 
         blocks: list[str] = []
         cited: list[str] = []
-        rule_pattern = re.compile(r"\b(?:SEC|QUAL|ARCH|TEST)-\d{3}\b")
+        rule_pattern = re.compile(r"\b(?:SEC|QUAL|ARCH|ADR|TEST)-\d{3}\b")
 
         for idx, doc in enumerate(docs, start=1):
             source = doc.metadata.get("source", "standards")

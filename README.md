@@ -40,8 +40,12 @@ flowchart TD
    - **Architecture Agent** (`architecture_agent`): Layered/Clean Architecture sınırları, SOLID, DIP, DTO kontratları, konfigürasyon.
    - **Test Agent** (`test_agent`): Unit test eksikleri, güvenlik regresyon testleri, test edilebilirlik ve sınır durumları.
    - LangGraph `Send` API ile aynı superstep içinde eşzamanlı çalışır; `merge_reviews` reducer'ı ile paylaşılan `CodeReviewState` güvenli biçimde yönetilir.
-2. **RAG ile Repository Standartları**:
-   - `standards/` altındaki mühendislik standartları (`SEC-*`, `QUAL-*`, `ARCH-*`, `TEST-*`) LangChain `RecursiveCharacterTextSplitter` + `InMemoryVectorStore` ile indekslenir.
+2. **RAG ile Şirket & Repository Standartları**:
+   - `standards/` altındaki dokümanlar LangChain `RecursiveCharacterTextSplitter` + `HashedBoWEmbeddings` ile indekslenir:
+     - **Security Guidelines:** `standards/security_standards.md` (`SEC-*`)
+     - **Coding Standards:** `standards/code_quality_standards.md` (`QUAL-*`)
+     - **Architecture Standards & ADR:** `standards/architecture_standards.md` (`ARCH-*`) ve `standards/architecture_decisions_adr.md` (`ADR-*`)
+     - **Testing Standards:** `standards/testing_standards.md` (`TEST-*`)
    - Her ajan kendi rolüne ve diff içeriğine en uygun standartları RAG üzerinden çekip bulgularında referans verir.
 3. **Lead Reviewer & Tekrar Analiz Döngüsü**:
    - `lead_reviewer`, 4 uzman ajanın çıktılarını orijinal diff'e karşı denetler.
@@ -142,3 +146,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/reviews/pr-101/resume \
 ```bash
 uv run pytest -v
 ```
+
+## Detaylı Kod Mimarisi ve Çalışma Rehberi
+
+Baştan sona çağrı zinciri, ajanların oluşturulduğu yerler, LangGraph node/edge yapısı ve metot bazlı açıklamalar için bkz. [docs/ARCHITECTURE_AND_CODE_WALKTHROUGH.md](docs/ARCHITECTURE_AND_CODE_WALKTHROUGH.md).
