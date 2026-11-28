@@ -46,9 +46,9 @@ jobs:
 
       - name: Run LangGraph Multi-Agent PR Review
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          LLM_BASE_URL: "https://openrouter.ai/api/v1"
-          LLM_MODEL: "google/gemma-4-26b-a4b-it:free"
+          LLM_API_KEY: ${{ secrets.NVIDIA_API_KEY || secrets.LLM_API_KEY || secrets.OPENAI_API_KEY || secrets.GROQ_API_KEY || secrets.OPENROUTER_API_KEY }}
+          LLM_BASE_URL: "https://integrate.api.nvidia.com/v1"
+          LLM_MODEL: "meta/llama-3.3-70b-instruct"
           LLM_MODE: "live"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_OWNER: ${{ github.repository_owner }}

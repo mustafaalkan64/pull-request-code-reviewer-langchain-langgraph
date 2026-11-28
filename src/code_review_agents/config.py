@@ -18,9 +18,12 @@ class AppSettings(BaseSettings):
         extra="ignore",
     )
 
-    # LLM / OpenRouter / OpenAI
+    # LLM / NVIDIA NIM / OpenRouter / OpenAI / Groq / Any OpenAI-compatible provider
+    llm_api_key: str = Field(default="", alias="LLM_API_KEY")
+    nvidia_api_key: str = Field(default="", alias="NVIDIA_API_KEY")
     openrouter_api_key: str = Field(default="", alias="OPENROUTER_API_KEY")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     llm_base_url: str = Field(default="https://openrouter.ai/api/v1", alias="LLM_BASE_URL")
     llm_model: str = Field(default="google/gemma-4-26b-a4b-it:free", alias="LLM_MODEL")
     security_model: str = Field(default="", alias="SECURITY_MODEL")
@@ -62,12 +65,26 @@ class AppSettings(BaseSettings):
     )
 
     def resolve_api_key(self) -> str:
-        return self.openrouter_api_key.strip() or self.openai_api_key.strip()
+        return (
+            self.llm_api_key.strip()
+            or self.nvidia_api_key.strip()
+            or self.openrouter_api_key.strip()
+            or self.openai_api_key.strip()
+            or self.groq_api_key.strip()
+        )
 
     def resolve_base_url(self) -> str:
-        if not self.openrouter_api_key.strip() and self.openai_api_key.strip():
-            if self.llm_base_url == "https://openrouter.ai/api/v1":
-                return "https://api.openai.com/v1"
+        if self.llm_base_url != "https://openrouter.ai/api/v1":
+            return self.llm_base_url
+        key = self.resolve_api_key()
+        if self.nvidia_api_key.strip() or key.startswith("nvapi-"):
+            return "https://integrate.api.nvidia.com/v1"
+        if self.groq_api_key.strip() or key.startswith("gsk_"):
+            return "https://api.groq.com/openai/v1"
+        if not self.openrouter_api_key.strip() and (
+            self.openai_api_key.strip() or (key.startswith("sk-") and not key.startswith("sk-or-"))
+        ):
+            return "https://api.openai.com/v1"
         return self.llm_base_url
 
     def should_use_mock_llm(self) -> bool:

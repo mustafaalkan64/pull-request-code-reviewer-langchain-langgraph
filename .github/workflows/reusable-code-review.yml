@@ -7,14 +7,34 @@ on:
         description: "OpenAI-compatible LLM base URL"
         required: false
         type: string
-        default: "https://openrouter.ai/api/v1"
+        default: "https://integrate.api.nvidia.com/v1"
       llm_model:
         description: "Default LLM model for specialist agents"
         required: false
         type: string
-        default: "google/gemma-4-26b-a4b-it:free"
+        default: "meta/llama-3.3-70b-instruct"
       lead_model:
         description: "Optional stronger model for Lead Reviewer"
+        required: false
+        type: string
+        default: ""
+      security_model:
+        description: "Optional model override for Security Agent"
+        required: false
+        type: string
+        default: ""
+      code_quality_model:
+        description: "Optional model override for Code Quality Agent"
+        required: false
+        type: string
+        default: ""
+      architecture_model:
+        description: "Optional model override for Architecture Agent"
+        required: false
+        type: string
+        default: ""
+      test_model:
+        description: "Optional model override for Test Agent"
         required: false
         type: string
         default: ""
@@ -24,9 +44,21 @@ on:
         type: boolean
         default: true
     secrets:
+      NVIDIA_API_KEY:
+        description: "NVIDIA NIM / Build API key (nvapi-...)"
+        required: false
+      LLM_API_KEY:
+        description: "Generic API key for any paid or free OpenAI-compatible provider"
+        required: false
+      OPENAI_API_KEY:
+        description: "OpenAI API key"
+        required: false
+      GROQ_API_KEY:
+        description: "Groq API key"
+        required: false
       OPENROUTER_API_KEY:
-        description: "OpenRouter or OpenAI API key"
-        required: true
+        description: "OpenRouter API key"
+        required: false
 
 permissions:
   contents: read
@@ -60,9 +92,13 @@ jobs:
       - name: Run LangGraph Multi-Agent PR Review
         working-directory: .ai-reviewer
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_API_KEY: ${{ secrets.NVIDIA_API_KEY || secrets.LLM_API_KEY || secrets.OPENAI_API_KEY || secrets.GROQ_API_KEY || secrets.OPENROUTER_API_KEY }}
           LLM_BASE_URL: ${{ inputs.llm_base_url }}
           LLM_MODEL: ${{ inputs.llm_model }}
+          SECURITY_MODEL: ${{ inputs.security_model }}
+          CODE_QUALITY_MODEL: ${{ inputs.code_quality_model }}
+          ARCHITECTURE_MODEL: ${{ inputs.architecture_model }}
+          TEST_MODEL: ${{ inputs.test_model }}
           LEAD_MODEL: ${{ inputs.lead_model }}
           LLM_MODE: "live"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
