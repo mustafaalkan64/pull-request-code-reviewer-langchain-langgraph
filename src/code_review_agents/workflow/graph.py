@@ -83,6 +83,39 @@ def _extract_json_block(text: str) -> str | None:
     return None
 
 
+def _normalize_pr_markdown(text: str) -> str:
+    """Clean up double-escaped newlines, quotes, and \\uXXXX surrogate pairs from LLM JSON output."""
+    if not text:
+        return ""
+
+    cleaned = text.strip()
+
+    # Decode literal \uXXXX escapes (including UTF-16 surrogate pairs like \uD83C\uDFE9)
+    if "\\u" in cleaned:
+        def _decode_unicode_seq(match: re.Match[str]) -> str:
+            raw = match.group(0)
+            try:
+                decoded = raw.encode("ascii").decode("unicode_escape")
+                return decoded.encode("utf-16", "surrogatepass").decode("utf-16")
+            except Exception:
+                return raw
+
+        cleaned = re.sub(r"(?:\\u[0-9a-fA-F]{4})+", _decode_unicode_seq, cleaned)
+
+    # Convert literal double-escaped newlines/tabs/quotes into real formatting
+    if "\\n" in cleaned:
+        cleaned = cleaned.replace("\\r\\n", "\n").replace("\\n", "\n")
+    if "\\t" in cleaned:
+        cleaned = cleaned.replace("\\t", "  ")
+    if '\\"' in cleaned:
+        cleaned = cleaned.replace('\\"', '"')
+
+    # Ensure clean spacing before Markdown headings and collapse excessive blank lines
+    cleaned = re.sub(r"([^\n])\n(#{2,4}\s)", r"\1\n\n\2", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
 def _parse_lead_decision(
     raw_text: str,
     reviews: dict[str, SpecialistReviewResult],
@@ -107,15 +140,18 @@ def _parse_lead_decision(
                 critical_summary=str(data.get("critical_summary") or ""),
                 decision_reason=str(data.get("decision_reason") or "Lead Reviewer karar verdi."),
                 audit_summary=str(data.get("audit_summary") or ""),
-                final_pr_comment_markdown=str(data.get("final_pr_comment_markdown") or ""),
+                final_pr_comment_markdown=_normalize_pr_markdown(
+                    str(data.get("final_pr_comment_markdown") or "")
+                ),
             )
         except Exception:
             pass
 
     # Resilient fallback if a free-tier LLM returns plain Markdown instead of strict JSON
     has_critical = any(r.has_critical_issues for r in reviews.values())
-    fallback_md = raw_text.strip() or "\n\n".join(
-        f"### {r.agent_name}\n{r.findings_markdown}" for r in reviews.values()
+    fallback_md = _normalize_pr_markdown(
+        raw_text.strip()
+        or "\n\n".join(f"### {r.agent_name}\n{r.findings_markdown}" for r in reviews.values())
     )
     return LeadReviewDecision(
         approved=True,

@@ -16,6 +16,7 @@ from code_review_agents.services import (
     SmtpEmailService,
 )
 from code_review_agents.workflow import build_review_workflow, create_sqlite_checkpointer
+from code_review_agents.workflow.graph import _normalize_pr_markdown
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 STANDARDS_DIR = REPO_ROOT / "standards"
@@ -30,6 +31,17 @@ def _make_settings(tmp_path: Path) -> AppSettings:
         CHECKPOINT_DB_PATH=str(tmp_path / "checkpoints.db"),
         MAX_REANALYSIS_ITERATIONS=2,
     )
+
+
+def test_normalize_pr_markdown_unescapes_newlines_and_unicode() -> None:
+    raw = r'\uD83E\uDD16 AI Code Review\n\n### \uD83D\uDD12 Güvenlik\n- Eklenen \"dfdfd\" temiz.'
+    normalized = _normalize_pr_markdown(raw)
+    assert "\\n" not in normalized
+    assert "\\u" not in normalized
+    assert '\\"' not in normalized
+    assert "🤖 AI Code Review" in normalized
+    assert "🔒 Güvenlik" in normalized
+    assert "\n\n### 🔒 Güvenlik\n- Eklenen \"dfdfd\" temiz." in normalized
 
 
 def test_rag_indexes_and_retrieves_role_standards() -> None:

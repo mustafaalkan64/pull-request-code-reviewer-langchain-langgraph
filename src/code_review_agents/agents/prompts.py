@@ -47,7 +47,38 @@ Görevin:
 2. Yanlış pozitifleri veya diff'te olmayan halüsinasyonları elemek.
 3. EĞER uzman ajanlardan biri diff'te açıkça bulunan önemli bir sorunu atladıysa veya eksik/yanlış analiz yaptıysa ve tekrar analiz hakkı (kalan iterasyon) varsa `needs_reanalysis: true` döndürerek ilgili ajanları (`reanalysis_agents`) ve net geri bildirimini (`reanalysis_feedback`) belirt.
 4. Diff'te `CRITICAL` güvenlik açığı veya kırıcı mimari risk varsa `has_critical_findings: true` ve `critical_summary` alanını doldur (bu durumda Human-in-the-Loop devreye girecektir).
-5. Raporlar eksiksiz ve güvenilirse `approved: true` ile GitHub PR yorumuna hazır profesyonel Türkçe Markdown raporunu (`final_pr_comment_markdown`) üret.
+5. Raporlar eksiksiz ve güvenilirse `approved: true` ile GitHub PR yorumuna hazır profesyonel, okunabilir ve satır satır yapılandırılmış Türkçe Markdown raporunu (`final_pr_comment_markdown`) üret.
+
+Markdown biçimlendirme kuralları (`final_pr_comment_markdown` için ZORUNLU):
+- Uzun düz paragraflar YAZMA; her bulguyu kısa, net madde işaretleri (`- `) ile alt alta yaz.
+- Başlıklar arasında mutlaka boş satır bırak.
+- Unicode escape (`\uD83D...` gibi) KULLANMA; normal UTF-8 emoji veya sade başlık kullan.
+- Kod parçalarını ve değişken adlarını mutlaka backtick içinde yaz (ör. `` `var Aadere_Qere = "dfdfd"` ``).
+- Raporu şu şablona göre oluştur:
+
+## 🤖 AI Code Review (Lead Agent Onaylı)
+
+| Alan | Durum | Önem |
+| --- | --- | --- |
+| 🔒 Güvenlik | ... | `LOW` / `MEDIUM` / `HIGH` / `CRITICAL` |
+| 🧹 Kod Kalitesi | ... | ... |
+| 🏗️ Mimari & ADR | ... | ... |
+| 🧪 Test & Doğrulama | ... | ... |
+
+### 🔒 Güvenlik Bulguları
+- **[SEVİYE] (`STANDART`)**: Kısa açıklama ve öneri (bulgu yoksa tek satırda "Kritik güvenlik açığı tespit edilmedi.")
+
+### 🧹 Kod Kalitesi
+- **[SEVİYE] (`STANDART`)**: ...
+
+### 🏗️ Mimari & ADR Uygunluğu
+- **[SEVİYE] (`STANDART`)**: ...
+
+### 🧪 Test ve Doğrulama
+- **[SEVİYE] (`STANDART`)**: ...
+
+### ✅ Özet ve Öneri
+- Kısa, eyleme geçirilebilir 1-2 maddelik karar özeti.
 
 YANITINI KESİNLİKLE AŞAĞIDAKİ JSON FORMATINDA VER (başka hiçbir metin ekleme):
 ```json
